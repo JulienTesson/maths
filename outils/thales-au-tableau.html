@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thalès au tableau</title>
+<link rel="stylesheet" href="../lib/polices.css">
+<style>
+:root{
+  /* Papier quadrillé projeté : encre marine, parallèles en bleu, alerte en orange brique */
+  --paper:#f4f6f1;
+  --grid:#dde5d9;
+  --ink:#18263a;
+  --muted:#5b6b62;
+  --accent:#1d5fd1;
+  --warm:#d2541b;
+  --good:#23824a;
+  --bad:#c4332f;
+  --panel:#ffffff;
+  --line:#c9d3c6;
+  --display:"Lexend", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", system-ui, sans-serif;
+  --math:"STIX Two Text", "Cambria Math", "Times New Roman", serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;
+  color:var(--ink);font-family:var(--body);font-size:20px;
+  display:flex;flex-direction:column;overflow:hidden;
+  -webkit-user-select:none;user-select:none;touch-action:manipulation;
+}
+header{
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  padding:10px 18px;background:var(--panel);border-bottom:2px solid var(--line);
+}
+.brand{font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:-.5px;margin-right:6px}
+.brand span{color:var(--accent)}
+.tabs{display:flex;gap:6px;background:#eef2ec;padding:5px;border-radius:14px}
+.tab{
+  font:700 19px var(--body);color:var(--ink);background:transparent;border:0;
+  padding:10px 18px;border-radius:10px;cursor:pointer;min-height:48px;
+}
+.tab[aria-selected="true"]{background:var(--ink);color:#fff}
+.spacer{flex:1}
+.tools[hidden]{display:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn{
+  font:700 18px var(--body);border:2px solid var(--ink);background:var(--panel);color:var(--ink);
+  border-radius:12px;padding:8px 16px;min-height:48px;min-width:48px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.big{font-size:22px;padding:12px 22px;min-height:60px}
+.btn:focus-visible,.tab:focus-visible,.key:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+.score{font:700 20px var(--body);color:var(--muted);font-variant-numeric:tabular-nums;padding:0 6px}
+main{flex:1;min-height:0;padding:14px 18px 96px}
+.view{display:none;height:100%;gap:18px;grid-template-columns:minmax(0,1.3fr) minmax(360px,1fr)}
+.view.active{display:grid}
+.stage{
+  background:rgba(255,255,255,.55);border:2px solid var(--line);border-radius:18px;
+  min-height:0;position:relative;overflow:hidden;
+}
+.stage svg{width:100%;height:100%;display:block;touch-action:none}
+.side{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+.m{font-family:var(--math);font-style:italic}
+.data{display:grid;gap:6px;font-size:23px}
+.data .row{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.par{color:var(--accent);font-weight:700}
+/* tableau des longueurs */
+table.len{border-collapse:collapse;width:100%;font-size:21px;font-variant-numeric:tabular-nums}
+table.len th,table.len td{border:2px solid var(--line);padding:7px 6px;text-align:center;white-space:nowrap}
+table.len th{background:#fbe3d5;font-weight:700}
+table.len td.lab{background:#fbe3d5;font-weight:700;text-align:left;white-space:nowrap}
+/* fractions */
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 3px;line-height:1.15}
+.frac>span:first-child{border-bottom:2px solid currentColor;padding:0 4px}
+.frac>span:last-child{padding:0 4px}
+.quots{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;font-size:26px}
+.q{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 10px;border-radius:12px;background:#f3f6fb}
+.q b{font-variant-numeric:tabular-nums;font-size:28px}
+.rel{font-size:40px;font-weight:700;width:34px;text-align:center}
+.rel.eq{color:var(--good)} .rel.ne{color:var(--bad)}
+/* saisie */
+.answer{display:flex;align-items:center;gap:12px;font-size:28px;flex-wrap:wrap}
+.field{
+  min-width:150px;min-height:58px;border:3px solid var(--ink);border-radius:12px;background:#fff;
+  font:700 32px var(--body);font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:flex-end;padding:0 14px;
+}
+.field.ok{border-color:var(--good);background:#e8f6ed}
+.field.ko{border-color:var(--bad);background:#fdecea}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.key{
+  font:700 28px var(--body);min-height:62px;border-radius:12px;border:2px solid var(--line);
+  background:#fff;color:var(--ink);cursor:pointer;
+}
+.key:active,.btn:active{transform:translateY(1px)}
+.key.go{background:var(--ink);color:#fff;border-color:var(--ink);grid-row:span 2}
+.key.soft{background:#eef2ec}
+.sol{font-size:22px;line-height:1.9;display:none}
+.sol.show{display:block}
+.sol .res{font-weight:700;color:var(--good)}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice .btn{font-size:30px;min-height:76px}
+.verdict{font:800 26px var(--display);min-height:34px}
+.verdict.good{color:var(--good)} .verdict.bad{color:var(--bad)}
+.hide{visibility:hidden}
+@media (max-width:900px){
+  body{overflow:auto}
+  .view.active{grid-template-columns:1fr;grid-template-rows:minmax(340px,55vh) auto}
+}
+@media (prefers-reduced-motion:no-preference){
+  .field,.btn,.key{transition:background .15s,border-color .15s}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Thal<span>è</span>s</div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-explorer" aria-selected="true" data-view="explorer">Explorer</button>
+    <button class="tab" role="tab" id="tab-calculer" aria-selected="false" data-view="calculer">Calculer</button>
+    <button class="tab" role="tab" id="tab-paralleles" aria-selected="false" data-view="paralleles">Parallèles ?</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="tools" id="tools-explorer">
+    <button class="btn on" id="bt-lock" title="Garder (MN) parallèle à (BC)"><svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true"><line x1="4" y1="24" x2="20" y2="4" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><line x1="14" y1="26" x2="30" y2="6" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></button>
+    <button class="btn on" id="bt-len" title="Afficher les longueurs">cm</button>
+    <button class="btn" id="bt-quot" title="Afficher les quotients"><span class="frac" style="font-size:14px"><span>a</span><span>b</span></span></button>
+    <button class="btn" id="bt-reset" title="Figure de départ">↺</button>
+  </div>
+  <div class="tools" id="tools-ex" hidden>
+    <span class="score" id="score"></span>
+    <button class="btn" id="bt-new" title="Nouvel exercice">↻ Nouveau</button>
+  </div>
+  <button class="btn" id="bt-full" title="Plein écran">⛶</button>
+</header>
+
+<main>
+  <!-- EXPLORER -->
+  <section class="view active" id="explorer">
+    <div class="stage"><svg id="svgE" viewBox="0 0 900 620" aria-label="Figure de Thalès déplaçable"></svg></div>
+    <div class="side">
+      <div class="card">
+        <table class="len" id="tabE"></table>
+      </div>
+      <div class="card" id="quotE" hidden>
+        <div class="quots" id="quotsE"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CALCULER -->
+  <section class="view" id="calculer">
+    <div class="stage"><svg id="svgC" viewBox="0 0 900 620" aria-label="Figure de l'exercice"></svg></div>
+    <div class="side">
+      <div class="card data" id="dataC"></div>
+      <div class="card">
+        <div class="answer"><span id="askC"></span><div class="field" id="fieldC"></div><span>cm</span></div>
+        <div class="verdict" id="verdictC"></div>
+        <div class="pad" id="padC"></div>
+      </div>
+      <div class="card sol" id="solC"></div>
+    </div>
+  </section>
+
+  <!-- PARALLELES -->
+  <section class="view" id="paralleles">
+    <div class="stage"><svg id="svgP" viewBox="0 0 900 620" aria-label="Figure : droites parallèles ou non"></svg></div>
+    <div class="side">
+      <div class="card data" id="dataP"></div>
+      <div class="card">
+        <div class="choice">
+          <button class="btn" id="bt-yes" aria-label="Parallèles"><svg width="56" height="50" viewBox="0 0 34 30" aria-hidden="true"><line x1="4" y1="24" x2="20" y2="4" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><line x1="14" y1="26" x2="30" y2="6" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></button>
+          <button class="btn" id="bt-no" aria-label="Pas parallèles"><svg width="56" height="50" viewBox="0 0 34 30" aria-hidden="true"><line x1="3" y1="24" x2="21" y2="3" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><line x1="12" y1="27" x2="31" y2="13" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></button>
+        </div>
+        <div class="verdict" id="verdictP" style="margin-top:10px"></div>
+      </div>
+      <div class="card sol" id="solP"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+"use strict";
+const NS="http://www.w3.org/2000/svg";
+const CM=50;                 // 1 cm = 50 unités SVG (Explorer)
+const $=id=>document.getElementById(id);
+
+/* ---------- utilitaires ---------- */
+function fr(x,d){ // nombre -> texte français
+  d=(d===undefined)?2:d;
+  const r=Math.round(x*Math.pow(10,d))/Math.pow(10,d);
+  return String(r).replace(".",",");
+}
+function fr2(x){ // toujours 2 décimales (quotients)
+  return (Math.round(x*100)/100).toFixed(2).replace(".",",");
+}
+function nice(x){ return Math.abs(Math.round(x*100)-x*100)<1e-6; }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function el(tag,attrs,parent){
+  const e=document.createElementNS(NS,tag);
+  for(const k in attrs) e.setAttribute(k,attrs[k]);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+function txt(parent,x,y,s,cls,extra){
+  const t=el("text",Object.assign({x:x,y:y,"text-anchor":"middle","dominant-baseline":"central"},extra||{}),parent);
+  t.textContent=s; if(cls) t.setAttribute("class",cls); return t;
+}
+const add=(p,q)=>({x:p.x+q.x,y:p.y+q.y});
+const sub=(p,q)=>({x:p.x-q.x,y:p.y-q.y});
+const mul=(p,k)=>({x:p.x*k,y:p.y*k});
+const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
+const lerp=(p,q,t)=>add(p,mul(sub(q,p),t));
+function fracH(a,b){ return '<span class="frac"><span>'+a+'</span><span>'+b+'</span></span>'; }
+function m(s){ return '<span class="m">'+s+'</span>'; }
+
+/* styles SVG partagés */
+function svgStyle(svg){
+  const st=el("style",{},svg);
+  st.textContent=
+    ".pt{font:italic 600 30px 'STIX Two Text',serif;fill:#18263a}"+
+    ".ln{font:700 20px 'Atkinson Hyperlegible',sans-serif;fill:#18263a;paint-order:stroke;stroke:#f4f6f1;stroke-width:6px}"+
+    ".unk{font:800 30px 'Atkinson Hyperlegible',sans-serif;fill:#d2541b;paint-order:stroke;stroke:#f4f6f1;stroke-width:6px}"+
+    ".tag{font:700 24px 'Atkinson Hyperlegible',sans-serif;fill:#1d5fd1}";
+}
+
+/* étiquette de longueur décalée vers l'extérieur d'un segment */
+function lenLabel(g,p,q,center,s,cls,off){
+  off=off||22;
+  const mid=lerp(p,q,.5);
+  let n={x:-(q.y-p.y),y:q.x-p.x}; const L=Math.hypot(n.x,n.y)||1; n={x:n.x/L,y:n.y/L};
+  const toC=sub(center,mid); if(n.x*toC.x+n.y*toC.y>0) n=mul(n,-1);
+  const pos=add(mid,mul(n,off));
+  txt(g,pos.x,pos.y,s,cls||"ln");
+}
+function ptLabel(g,p,center,s,off){
+  off=off||28;
+  let v=sub(p,center); const L=Math.hypot(v.x,v.y)||1;
+  const pos=add(p,mul(v,off/L));
+  txt(g,pos.x,pos.y,s,"pt");
+}
+function dot(g,p,r,fill){ el("circle",{cx:p.x,cy:p.y,r:r||5,fill:fill||"#18263a"},g); }
+function seg(g,p,q,stroke,w,extra){
+  return el("line",Object.assign({x1:p.x,y1:p.y,x2:q.x,y2:q.y,stroke:stroke,"stroke-width":w||3,"stroke-linecap":"round"},extra||{}),g);
+}
+function longLine(g,p,q,stroke){ // droite prolongée, en pointillés légers
+  const d=sub(q,p); const k=3;
+  seg(g,sub(p,mul(d,k)),add(q,mul(d,k)),stroke,1.6,{"stroke-dasharray":"6 8",opacity:.45});
+}
+
+/* ---------- onglets & plein écran ---------- */
+const views=["explorer","calculer","paralleles"];
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
+  views.forEach(v=>{ $(v).classList.toggle("active",v===b.dataset.view); });
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t===b?"true":"false"));
+  $("tools-explorer").hidden=b.dataset.view!=="explorer";
+  $("tools-ex").hidden=b.dataset.view==="explorer";
+  updateScore();
+}));
+$("bt-full").addEventListener("click",()=>{
+  try{
+    if(document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen().catch(()=>{});
+  }catch(e){}
+});
+
+/* =========================================================
+   EXPLORER
+   ========================================================= */
+const E={A:{x:110,y:520},B:{x:770,y:520},C:{x:330,y:120},t:.5,s:.5,lock:true,len:true,quot:false,drag:null};
+const E0=JSON.parse(JSON.stringify(E));
+const svgE=$("svgE"); svgStyle(svgE);
+const gE=el("g",{},svgE);
+
+function svgPoint(svg,evt){
+  const p=svg.createSVGPoint(); p.x=evt.clientX; p.y=evt.clientY;
+  return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+function paramOn(P,A,B){ const d=sub(B,A); return ((P.x-A.x)*d.x+(P.y-A.y)*d.y)/(d.x*d.x+d.y*d.y); }
+
+function drawE(){
+  gE.innerHTML="";
+  const {A,B,C}=E;
+  const M=lerp(A,B,E.t), N=lerp(A,C,E.s);
+  const Bx=lerp(A,B,Math.max(1,E.t)), Cx=lerp(A,C,Math.max(1,E.s));
+  const G={x:(A.x+Bx.x+Cx.x)/3,y:(A.y+Bx.y+Cx.y)/3};
+  const par=Math.abs(E.t-E.s)<1e-9;
+  longLine(gE,B,C,"#1d5fd1"); longLine(gE,M,N,par?"#1d5fd1":"#d2541b");
+  el("polygon",{points:[A,M,N].map(p=>p.x+","+p.y).join(" "),fill:"#d2541b",opacity:.08},gE);
+  seg(gE,A,Bx,"#18263a",3); seg(gE,A,Cx,"#18263a",3);
+  seg(gE,B,C,"#1d5fd1",4); seg(gE,M,N,par?"#1d5fd1":"#d2541b",4);
+  if(E.len){
+    const AB=dist(A,B)/CM, AC=dist(A,C)/CM, BC=dist(B,C)/CM;
+    lenLabel(gE,B,C,G,fr(BC,1)+" cm","ln");
+    lenLabel(gE,M,N,A,fr(dist(M,N)/CM,1)+" cm","ln",-22);
+  }
+  [["A",A],["B",B],["C",C],["M",M],["N",N]].forEach(([n,p])=>{ dot(gE,p,6); ptLabel(gE,p,G,n); });
+  // poignées tactiles
+  [["A",A],["B",B],["C",C],["M",M],["N",N]].forEach(([n,p])=>{
+    const h=el("circle",{cx:p.x,cy:p.y,r:30,fill:(n==="M"||n==="N")?"#d2541b":"#1d5fd1","fill-opacity":.12,stroke:"none",style:"cursor:grab"},gE);
+    h.dataset.h=n;
+  });
+  // tableau
+  const L={AM:dist(A,M)/CM,AN:dist(A,N)/CM,MN:dist(M,N)/CM,AB:dist(A,B)/CM,AC:dist(A,C)/CM,BC:dist(B,C)/CM};
+  const v=k=>E.len?fr(L[k],1):"…";
+  $("tabE").innerHTML=
+    "<tr><th></th><th colspan='3'>Longueurs (cm)</th></tr>"+
+    "<tr><td class='lab'>"+m("ABC")+"</td><td>"+m("AB")+" = "+v("AB")+"</td><td>"+m("AC")+" = "+v("AC")+"</td><td>"+m("BC")+" = "+v("BC")+"</td></tr>"+
+    "<tr><td class='lab'>"+m("AMN")+"</td><td>"+m("AM")+" = "+v("AM")+"</td><td>"+m("AN")+" = "+v("AN")+"</td><td>"+m("MN")+" = "+v("MN")+"</td></tr>";
+  // quotients
+  $("quotE").hidden=!E.quot;
+  if(E.quot){
+    const q1=L.AM/L.AB,q2=L.AN/L.AC,q3=L.MN/L.BC;
+    const r=(a,b)=>Math.abs(a-b)<0.004?'<span class="rel eq">=</span>':'<span class="rel ne">≠</span>';
+    const box=(n,d,val)=>'<div class="q">'+fracH(m(n),m(d))+'<b>'+fr2(val)+'</b></div>';
+    $("quotsE").innerHTML=box("AM","AB",q1)+r(q1,q2)+box("AN","AC",q2)+r(q2,q3)+box("MN","BC",q3);
+  }
+  $("bt-lock").classList.toggle("on",E.lock);
+  $("bt-len").classList.toggle("on",E.len);
+  $("bt-quot").classList.toggle("on",E.quot);
+}
+svgE.addEventListener("pointerdown",ev=>{
+  const h=ev.target.dataset&&ev.target.dataset.h; if(!h) return;
+  E.drag=h; svgE.setPointerCapture(ev.pointerId); ev.preventDefault();
+});
+svgE.addEventListener("pointermove",ev=>{
+  if(!E.drag) return;
+  const P=svgPoint(svgE,ev);
+  const clampP=p=>({x:Math.min(870,Math.max(30,p.x)),y:Math.min(595,Math.max(30,p.y))});
+  if("ABC".includes(E.drag)){
+    const np=clampP(P); const others="ABC".replace(E.drag,"").split("");
+    if(others.every(o=>dist(np,E[o])>90)) E[E.drag]=np;
+  }else if(E.drag==="M"){
+    let t=Math.min(1.8,Math.max(.08,paramOn(P,E.A,E.B)));
+    E.t=t; if(E.lock) E.s=t; else if(Math.abs(E.s-t)<.015) E.t=E.s;
+  }else if(E.drag==="N"){
+    let s=Math.min(1.8,Math.max(.08,paramOn(P,E.A,E.C)));
+    E.s=s; if(E.lock) E.t=s; else if(Math.abs(E.t-s)<.015) E.s=E.t;
+  }
+  drawE();
+});
+["pointerup","pointercancel"].forEach(t=>svgE.addEventListener(t,()=>{E.drag=null;}));
+$("bt-lock").addEventListener("click",()=>{E.lock=!E.lock; if(E.lock) E.s=E.t; drawE();});
+$("bt-len").addEventListener("click",()=>{E.len=!E.len; drawE();});
+$("bt-quot").addEventListener("click",()=>{E.quot=!E.quot; drawE();});
+$("bt-reset").addEventListener("click",()=>{Object.assign(E,JSON.parse(JSON.stringify(E0))); drawE();});
+drawE();
+
+/* =========================================================
+   Figure d'exercice (Calculer / Parallèles)
+   ========================================================= */
+const NAMES=[["A","M","B","N","C"],["R","U","S","V","T"],["E","K","F","L","G"],["O","P","I","J","D"],["D","E","F","G","H"]];
+// triangle S X Y à partir de SX, SY et de l'angle en S ; points P sur [SX), Q sur [SY)
+function buildFig(SX,SY,angDeg,kP,kQ){
+  const a=angDeg*Math.PI/180;
+  const rot=(Math.random()*50-25)*Math.PI/180;
+  const S={x:0,y:0};
+  const X={x:SX*Math.cos(rot),y:-SX*Math.sin(rot)};
+  const Y={x:SY*Math.cos(rot+a),y:-SY*Math.sin(rot+a)};
+  const P=lerp(S,X,kP), Q=lerp(S,Y,kQ);
+  return {S,X,Y,P,Q};
+}
+function fit(pts,w,h,pad){
+  const xs=pts.map(p=>p.x), ys=pts.map(p=>p.y);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const k=Math.min((w-2*pad)/(x1-x0||1),(h-2*pad)/(y1-y0||1));
+  const ox=(w-(x1-x0)*k)/2-x0*k, oy=(h-(y1-y0)*k)/2-y0*k;
+  return p=>({x:p.x*k+ox,y:p.y*k+oy});
+}
+function drawFig(svg,F,nm,opt){
+  svg.innerHTML=""; svgStyle(svg);
+  const g=el("g",{},svg);
+  const kmax=Math.max(1,opt.kP,opt.kQ);
+  const big=[F.S,lerp(F.S,F.X,kmax),lerp(F.S,F.Y,kmax)];
+  const T=fit(big,900,620,90);
+  const S=T(F.S),X=T(F.X),Y=T(F.Y),P=T(F.P),Q=T(F.Q);
+  const Xb=T(lerp(F.S,F.X,Math.max(1,opt.kP))), Yb=T(lerp(F.S,F.Y,Math.max(1,opt.kQ)));
+  const G={x:(S.x+Xb.x+Yb.x)/3,y:(S.y+Xb.y+Yb.y)/3};
+  seg(g,S,Xb,"#18263a",3); seg(g,S,Yb,"#18263a",3);
+  seg(g,X,Y,opt.colPar?"#1d5fd1":"#18263a",4); seg(g,P,Q,opt.colPar?"#1d5fd1":"#18263a",4);
+  [[nm[0],S],[nm[2],X],[nm[4],Y],[nm[1],P],[nm[3],Q]].forEach(([n,p])=>{dot(g,p,6); ptLabel(g,p,G,n,30);});
+  if(opt.unknown){ // point d'interrogation sur le segment cherché
+    const u=opt.unknown; const pts={S,X,Y,P,Q};
+    const a=pts[u[0]], b=pts[u[1]];
+    const c=(u==="PQ"||u==="XY")?S:G;
+    lenLabel(g,a,b,c,"?","unk",(u==="PQ"||u==="XY")?-26:26);
+  }
+  if(opt.tag) txt(g,450,36,opt.tag,"tag");
+}
+
+/* ---------- score ---------- */
+const SC={calculer:[0,0],paralleles:[0,0]};
+function curView(){ return views.find(v=>$(v).classList.contains("active")); }
+function updateScore(){
+  const v=curView(); if(!SC[v]){ $("score").textContent=""; return; }
+  $("score").textContent=SC[v][1]?("✓ "+SC[v][0]+" / "+SC[v][1]):"";
+}
+
+/* =========================================================
+   CALCULER
+   ========================================================= */
+let C=null;
+function genCalc(){
+  for(let tries=0;tries<500;tries++){
+    const reversed=Math.random()<.25;
+    const k=reversed?pick([1.25,1.5,2,2.5]):pick([.25,.4,.5,.6,.75,.8]);
+    const SX=pick([4,5,6,8,10,12]), SY=pick([3,4,4.5,5,6,7,7.5,8,9]);
+    const ang=30+Math.random()*45;
+    const XY=Math.sqrt(SX*SX+SY*SY-2*SX*SY*Math.cos(ang*Math.PI/180));
+    const XYr=Math.round(XY*2)/2; // longueur « propre » (au demi-cm)
+    if(Math.abs(XYr-XY)>.25) continue;
+    const L={SX:SX,SY:SY,XY:XYr,SP:k*SX,SQ:k*SY,PQ:k*XYr};
+    if(!Object.values(L).every(nice)) continue;
+    if(Math.max(...Object.values(L))>30) continue;
+    const pairs=[["SP","SX"],["SQ","SY"],["PQ","XY"]];
+    const i=Math.floor(Math.random()*3); let j=Math.floor(Math.random()*2); if(j>=i) j++;
+    const unk=pick(pairs[j]);
+    const known=[pairs[i][0],pairs[i][1],pairs[j][0]===unk?pairs[j][1]:pairs[j][0]];
+    const F=buildFig(SX,SY,ang,k,k);
+    return {k,L,F,unk,known,pairs,i,j,nm:pick(NAMES),reversed,input:"",done:false};
+  }
+  return genCalc();
+}
+function nameOf(seg,nm){ // "SP" -> "AM"
+  const map={S:nm[0],P:nm[1],X:nm[2],Q:nm[3],Y:nm[4]};
+  return seg.split("").map(c=>map[c]).join("");
+}
+function ratioOrder(pair,k){ return k<1?pair:[pair[1],pair[0]]; } // petit / grand
+function renderCalc(){
+  const {nm,L,k}=C;
+  drawFig($("svgC"),C.F,nm,{kP:k,kQ:k,colPar:true,unknown:C.unk});
+  const N=s=>nameOf(s,nm);
+  const conf=C.reversed
+    ? m(nm[2])+" ∈ ["+m(nm[0]+nm[1])+"] et "+m(nm[4])+" ∈ ["+m(nm[0]+nm[3])+"]"
+    : m(nm[1])+" ∈ ["+m(nm[0]+nm[2])+"] et "+m(nm[3])+" ∈ ["+m(nm[0]+nm[4])+"]";
+  $("dataC").innerHTML=
+    '<div class="row">'+conf+'</div>'+
+    '<div class="row"><span class="par">('+m(N("PQ"))+') // ('+m(N("XY"))+')</span></div>'+
+    C.known.map(s=>'<div class="row">'+m(N(s))+' = '+fr(L[s])+' cm</div>').join("");
+  $("askC").innerHTML=m(N(C.unk))+" =";
+  $("fieldC").textContent=C.input; $("fieldC").className="field";
+  $("verdictC").textContent=""; $("verdictC").className="verdict";
+  // solution
+  const pr=C.pairs.map(p=>ratioOrder(p,k));
+  const q=p=>fracH(m(N(p[0])),m(N(p[1])));
+  const pi=pr[C.i], pj=pr[C.j];
+  const val=s=>s===C.unk?m(N(s)):fr(L[s]);
+  const fv=p=>fracH(val(p[0]),val(p[1]));
+  // produit en croix : inconnue = (a × b) / c
+  const a=pi[0],b=pi[1];
+  let num,den;
+  if(pj[0]===C.unk){ num=[a,pj[1]]; den=b; } else { num=[b,pj[0]]; den=a; }
+  const align=C.reversed
+    ? "Les points "+m(nm[0])+", "+m(nm[2])+", "+m(nm[1])+" sont alignés, ainsi que "+m(nm[0])+", "+m(nm[4])+", "+m(nm[3])+"."
+    : m(nm[1])+" ∈ ["+m(nm[0]+nm[2])+"], "+m(nm[3])+" ∈ ["+m(nm[0]+nm[4])+"] et ("+m(N("PQ"))+") // ("+m(N("XY"))+").";
+  $("solC").innerHTML=
+    align+"<br>D'après le théorème de Thalès :<br>"+
+    q(pr[0])+" = "+q(pr[1])+" = "+q(pr[2])+"<br>"+
+    fv(pi)+" = "+fv(pj)+"<br>"+
+    m(N(C.unk))+" = "+fracH(fr(L[num[0]])+" × "+fr(L[num[1]]),fr(L[den]))+' = <span class="res">'+fr(L[C.unk])+" cm</span>";
+  $("solC").classList.toggle("show",C.done);
+}
+function buildPad(){
+  const keys=["7","8","9","⌫","4","5","6","C","1","2","3","✓","0",",","?"];
+  const pad=$("padC"); pad.innerHTML="";
+  keys.forEach(k=>{
+    const b=document.createElement("button"); b.className="key"; b.textContent=k; b.id="key-"+keys.indexOf(k);
+    if(k==="✓"){ b.classList.add("go"); b.setAttribute("aria-label","Valider"); }
+    if(k==="⌫"||k==="C") b.classList.add("soft");
+    if(k==="?"){ b.classList.add("soft"); b.textContent="💡"; b.setAttribute("aria-label","Solution"); }
+    b.addEventListener("click",()=>key(k)); pad.appendChild(b);
+  });
+}
+function key(k){
+  if(k==="?"){ C.done=true; $("solC").classList.add("show"); return; }
+  if(k==="✓"){ check(); return; }
+  if(k==="⌫") C.input=C.input.slice(0,-1);
+  else if(k==="C") C.input="";
+  else if(k===","){ if(!C.input.includes(",")) C.input=(C.input||"0")+","; }
+  else if(C.input.length<7) C.input+=k;
+  $("fieldC").textContent=C.input; $("fieldC").className="field"; $("verdictC").textContent="";
+}
+function check(){
+  if(!C.input) return;
+  const x=parseFloat(C.input.replace(",","."));
+  const ok=Math.abs(x-C.L[C.unk])<.005;
+  if(!C.counted){ SC.calculer[1]++; if(ok) SC.calculer[0]++; C.counted=true; updateScore(); }
+  $("fieldC").className="field "+(ok?"ok":"ko");
+  $("verdictC").textContent=ok?"Bravo !":"Pas encore…";
+  $("verdictC").className="verdict "+(ok?"good":"bad");
+  if(ok){ C.done=true; $("solC").classList.add("show"); }
+}
+buildPad();
+C=genCalc(); renderCalc();
+
+/* =========================================================
+   PARALLELES ?
+   ========================================================= */
+let Pz=null;
+function genPar(){
+  for(let tries=0;tries<800;tries++){
+    const isPar=Math.random()<.5;
+    const k=pick([.3,.4,.5,.6,.75,.8]);
+    const SX=pick([4,5,6,7,8,9,10,12]), SY=pick([3,4,5,6,7,7.5,8,9,10]);
+    const SP=k*SX; let SQ=k*SY;
+    if(!isPar){ SQ=Math.round((SQ+pick([-.3,-.2,-.1,.1,.2,.3]))*10)/10; }
+    if(!nice(SP)||!nice(SQ)||SQ<=0.5||SQ>=SY-.5||SP>=SX-.5) continue;
+    const r1=SP/SX, r2=SQ/SY;
+    if(isPar!==(Math.abs(r1-r2)<1e-9)) continue;
+    const ang=35+Math.random()*40;
+    const F=buildFig(SX,SY,ang,SP/SX,SQ/SY);
+    return {isPar,L:{SX,SY,SP,SQ},F,nm:pick(NAMES),answered:false};
+  }
+  return genPar();
+}
+function renderPar(){
+  const {nm,L}=Pz; const N=s=>nameOf(s,nm);
+  drawFig($("svgP"),Pz.F,nm,{kP:L.SP/L.SX,kQ:L.SQ/L.SY,colPar:false});
+  $("dataP").innerHTML=
+    '<div class="row">'+m(nm[1])+" ∈ ["+m(nm[0]+nm[2])+"] et "+m(nm[3])+" ∈ ["+m(nm[0]+nm[4])+"]</div>"+
+    ["SP","SX","SQ","SY"].map(s=>'<div class="row">'+m(N(s))+' = '+fr(L[s])+' cm</div>').join("")+
+    '<div class="row" style="margin-top:6px;font-size:26px">('+m(N("PQ"))+") ? ("+m(N("XY"))+")</div>";
+  $("verdictP").textContent=""; $("verdictP").className="verdict";
+  $("solP").classList.remove("show");
+  $("bt-yes").className="btn"; $("bt-no").className="btn";
+}
+function answerPar(saysPar){
+  const {nm,L,isPar}=Pz; const N=s=>nameOf(s,nm);
+  const ok=saysPar===isPar;
+  if(!Pz.answered){ SC.paralleles[1]++; if(ok) SC.paralleles[0]++; Pz.answered=true; updateScore(); }
+  $("verdictP").textContent=ok?"Bravo !":"Non…";
+  $("verdictP").className="verdict "+(ok?"good":"bad");
+  $(saysPar?"bt-yes":"bt-no").className="btn "+(ok?"on":"");
+  const p1=L.SP*L.SY, p2=L.SX*L.SQ;
+  const exact=v=>Math.abs(Math.round(v*1000)-v*1000)<1e-6;
+  const r1=L.SP/L.SX, r2=L.SQ/L.SY;
+  let lines="";
+  if(exact(r1)&&exact(r2)){
+    lines+=fracH(m(N("SP")),m(N("SX")))+" = "+fracH(fr(L.SP),fr(L.SX))+" = "+fr(r1,3)+
+           " &nbsp;et&nbsp; "+fracH(m(N("SQ")),m(N("SY")))+" = "+fracH(fr(L.SQ),fr(L.SY))+" = "+fr(r2,3)+"<br>";
+  }else{
+    lines+="Produits en croix : "+fr(L.SP)+" × "+fr(L.SY)+" = "+fr(p1,3)+
+           " &nbsp;et&nbsp; "+fr(L.SX)+" × "+fr(L.SQ)+" = "+fr(p2,3)+"<br>";
+  }
+  lines+=fracH(m(N("SP")),m(N("SX")))+(isPar?" = ":" ≠ ")+fracH(m(N("SQ")),m(N("SY")))+"<br>";
+  lines+=isPar
+    ? "D'après la réciproque du théorème de Thalès,<br>"+'<span class="res">('+m(N("PQ"))+") et ("+m(N("XY"))+") sont parallèles.</span>"
+    : "D'après la contraposée du théorème de Thalès,<br>"+'<span class="res" style="color:var(--bad)">('+m(N("PQ"))+") et ("+m(N("XY"))+") ne sont pas parallèles.</span>";
+  $("solP").innerHTML=lines; $("solP").classList.add("show");
+  // révèle la couleur des droites
+  drawFig($("svgP"),Pz.F,nm,{kP:L.SP/L.SX,kQ:L.SQ/L.SY,colPar:isPar});
+}
+$("bt-yes").addEventListener("click",()=>answerPar(true));
+$("bt-no").addEventListener("click",()=>answerPar(false));
+Pz=genPar(); renderPar();
+
+$("bt-new").addEventListener("click",()=>{
+  if(curView()==="calculer"){ C=genCalc(); renderCalc(); }
+  else { Pz=genPar(); renderPar(); }
+});
+})();
+</script>
+</body>
+</html>

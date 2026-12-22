@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Développer et factoriser</title>
+<link rel="stylesheet" href="../lib/katex.min.css">
+<link rel="stylesheet" href="../lib/polices.css">
+<style>
+/* VOICE everyday : outil de classe projeté au TBI, calme et lisible de loin
+   IDEA le tableau de la classe : une ligne de calcul qui se déroule, flèches de distributivité tracées à la craie de couleur
+   PICTURE l'expression en très grand avec ses flèches, et à côté le tableau de multiplication / l'aire qui se remplit
+   COLOUR fond crème, encre bleu nuit, orange (1er terme, facteur commun), bleu (2e terme), sarcelle x², framboise constantes
+   TYPE Lexend (titres, boutons) + Atkinson Hyperlegible (calculs)
+   LAYOUT contrôles en haut, calcul à gauche (60 %), figure + rappel à droite ; marge basse pour la barre Epson ; empilé sous 860px */
+:root{color-scheme:light dark;--bg:light-dark(#f6efdf,#131728);--card:light-dark(#fffaf0,#1c2138);--ink:light-dark(#1a2747,#f1e9d6);--soft:light-dark(#5d6a88,#a3abc4);--line:light-dark(#e2d5b8,#323a5a);--acc:light-dark(#dd6a17,#ff9a4a);--k0:var(--acc);--k1:light-dark(#2f5d9a,#8fb2e8);--c2:light-dark(#0f7c8a,#5cc8d4);--c1:var(--acc);--c0:light-dark(#b02f68,#f08ab5);--ok:light-dark(#2e7d4f,#7fd3a0);--no:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif;overflow-x:clip}
+button{font:600 16px/1.1 Lexend,system-ui,sans-serif;min-height:46px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:hover{border-color:var(--soft)}button:active{transform:translateY(1px)}
+button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 15%,var(--card))}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{min-height:100%;display:flex;flex-direction:column;padding:14px max(2.5vw,16px) 88px}
+header{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;justify-content:space-between}
+h1{font:600 clamp(24px,2.6vw,34px)/1.05 Lexend,sans-serif;margin:0;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--acc)}
+.tabs{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:15px;border:1px solid var(--line)}
+.tabs button{border:0;background:none;min-width:120px}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:space-between;align-items:center;margin:14px 0}
+.chips,.grp{display:flex;flex-wrap:wrap;gap:6px}
+.grp{margin-left:auto}
+.chips button{font-family:'Atkinson Hyperlegible',sans-serif;font-size:18px;font-weight:700}
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px}
+.stage{position:relative;padding:20px clamp(16px,3vw,40px);overflow:hidden}
+#dlines,#flines{width:max-content;max-width:100%;margin:0 auto;padding-top:clamp(8px,3vh,40px)}
+.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.ov path{fill:none;stroke-width:3.5;stroke-linecap:round}
+.ov path.nw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .55s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.ln{font-size:clamp(28px,3.4vw,48px);line-height:1.3;padding:4px 0;transition:opacity .35s}
+.ln.sm{font-size:clamp(21px,2.3vw,32px)}
+#flines .ln{font-size:clamp(26px,2.9vw,42px)}
+.ln.hid{visibility:hidden;opacity:0}
+.ln.arw{padding-top:70px}.ln.arw2{padding-bottom:70px}
+.lx{display:inline-block;padding:2px 10px;margin-left:-10px;border-radius:12px;transition:background .3s}
+.fin .lx{background:color-mix(in srgb,var(--acc) 17%,transparent)}
+[data-p].hid{visibility:hidden}
+.k0{color:var(--k0)}.k1{color:var(--k1)}
+.katex{font-size:1.08em}
+.chips .katex{font-size:1.12em}
+.col .dg2{color:var(--c2)}.col .dg1{color:var(--c1)}.col .dg0{color:var(--c0)}
+.ka{color:var(--acc)}.kb{color:var(--k1)}b.ka,b.kb{font-weight:700}
+.nt{display:block;font-size:.48em;color:var(--soft);margin-top:-2px}
+sup{font-size:.6em;line-height:0}
+.side{display:flex;flex-direction:column;gap:12px}
+.seg{display:flex;gap:6px}
+.fig{position:relative;min-height:270px;flex:1}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{font-family:KaTeX_Main,'Times New Roman',serif;font-weight:400;fill:var(--ink)}
+.fig .hd{fill:color-mix(in srgb,var(--ink) 6%,var(--card));stroke:var(--line);stroke-width:2}
+.fig .cl{fill:var(--card);stroke:var(--line);stroke-width:2;transition:fill .3s}
+.fig .cl.on{fill:color-mix(in srgb,var(--acc) 9%,var(--card))}
+.fig .cl.nw{stroke:var(--acc);stroke-width:3.5}
+.fig .cl.dg2{fill:color-mix(in srgb,var(--c2) 18%,var(--card))}.fig .cl.dg1{fill:color-mix(in srgb,var(--c1) 16%,var(--card))}.fig .cl.dg0{fill:color-mix(in srgb,var(--c0) 14%,var(--card))}
+.fig text.k0,.fig text.ka{fill:var(--k0)}.fig text.k1,.fig text.kb{fill:var(--k1)}.fig text.q{fill:var(--soft)}
+.fig text.dg2{fill:var(--c2)}.fig text.dg1{fill:var(--c1)}.fig text.dg0{fill:var(--c0)}
+.rule{padding:14px 18px;font-size:clamp(19px,1.8vw,24px)}
+.rule div+div{margin-top:4px}
+.rule .note{font-size:.85em;border-top:1px dashed var(--line);margin-top:10px;padding-top:8px;transition:opacity .3s}
+.rule .note.hid{visibility:hidden;opacity:0}
+.verif{padding:10px 16px;font-size:18px;display:grid;gap:2px}
+.verif .x{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.verif .x button{min-height:44px;width:44px;padding:0;font-size:22px}
+.verif output{font:700 22px Lexend,sans-serif;min-width:36px;text-align:center}
+.verif div{overflow-wrap:anywhere}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.fig{min-height:260px}.tabs button{min-width:0}}
+</style>
+<div class="app">
+<header>
+  <h1>Développer <em>·</em> Factoriser</h1>
+  <nav class="tabs" id="tabs"><button data-t="dev" class="on">Développer</button><button data-t="fac">Factoriser</button><button data-t="defi">Défi</button></nav>
+</header>
+
+<section class="panel" id="p-dev">
+  <div class="bar">
+    <div class="chips" id="dkinds"></div>
+    <div class="grp"><button id="dprev" aria-label="Étape précédente">◀</button><button id="dnext" class="pri">Étape suivante ▶</button><button id="dall">Tout</button><button id="dnew">Autre</button><button id="dinp">Saisir</button></div>
+  </div>
+  <div class="main">
+    <div class="stage card" id="dstage"><svg class="ov" id="darr"></svg><div id="dlines"></div></div>
+    <aside class="side">
+      <div class="seg" id="dseg"><button data-v="grid" class="on">Tableau</button><button data-v="area">Aire</button></div>
+      <div class="fig card" id="dfigbox"><svg id="dfig"></svg></div>
+      <div class="verif card"><div class="x">Pour <i>x</i> = <button id="xm" aria-label="x moins 1">−</button><output id="xv">2</output><button id="xp" aria-label="x plus 1">+</button></div><div id="v1"></div><div id="v2"></div></div>
+      <div class="rule card" id="drule"></div>
+    </aside>
+  </div>
+</section>
+
+<section class="panel" id="p-fac" hidden>
+  <div class="bar">
+    <div class="chips" id="fkinds"></div>
+    <div class="grp"><button id="fprev" aria-label="Étape précédente">◀</button><button id="fnext" class="pri">Étape suivante ▶</button><button id="fall">Tout</button><button id="fnew">Autre</button></div>
+  </div>
+  <div class="main">
+    <div class="stage card"><div id="flines"></div></div>
+    <aside class="side">
+      <div class="fig card" id="ffigbox"><svg id="ffig"></svg></div>
+      <div class="rule card" id="frule"></div>
+    </aside>
+  </div>
+</section>
+
+<style>
+.dfm{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.qc{padding:24px clamp(16px,3vw,40px);display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
+.qc .ans{align-self:stretch;justify-content:center}
+.qlab{font:600 20px Lexend,sans-serif;color:var(--soft)}
+.qex{font-size:clamp(32px,4vw,54px);line-height:1.2}
+.ans{min-height:84px;border:2px solid var(--line);border-radius:14px;padding:10px 18px;font-size:clamp(28px,3.2vw,44px);display:flex;align-items:center;flex-wrap:wrap;background:var(--bg)}
+.ans::before{content:'= ';color:var(--soft);white-space:pre}
+.ans::after{content:'';width:3px;height:1.1em;background:var(--acc);margin-left:3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.fb{font:600 20px Lexend,sans-serif;min-height:30px}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--no)}.fb.mid{color:var(--acc)}
+.score{font:600 18px Lexend,sans-serif;color:var(--soft);display:flex;align-items:center;gap:8px}
+.score b{color:var(--ink);font-size:24px}
+.kbd{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:14px;align-content:start}
+.kbd button{min-height:64px;font:700 26px 'Atkinson Hyperlegible',sans-serif;padding:0}
+.kbd button[data-v=C],.kbd button[data-v=V]{font:600 19px Lexend,sans-serif}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.modal{position:fixed;inset:0;background:color-mix(in srgb,var(--ink) 45%,transparent);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px 90px;z-index:5}
+.modal[hidden]{display:none}
+.mbox{width:min(720px,100%);padding:18px;display:grid;gap:12px}
+.mbox .ans{background:var(--bg)}
+.mbox .ans:empty::before{content:'(2x + 3)(x − 1)';color:var(--soft);opacity:.6;font-style:italic}
+</style>
+<section class="panel" id="p-defi" hidden>
+  <div class="bar">
+    <div class="chips" id="dfkinds"><button data-m="dev">Développer</button><button data-m="fac">Factoriser</button><button data-m="mix" class="on">Mélange</button></div>
+    <div class="grp"><span class="score">Score <b id="sc">0 / 0</b></span><button id="scr">Remettre à zéro</button><button id="dfn" class="pri">Nouvelle expression</button></div>
+  </div>
+  <div class="main dfm">
+    <div class="card qc">
+      <div class="qlab" id="qlab"></div>
+      <div class="qex" id="qex"></div>
+      <div class="ans" id="ans"></div>
+      <div class="fb" id="fb"></div>
+      <div class="acts"><button id="dfsee" hidden>Voir la correction</button><button id="dfnext" class="pri" hidden>Suivante ▶</button></div>
+    </div>
+    <div class="card kbd" id="kbd1"></div>
+  </div>
+</section>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="card mbox">
+    <div class="ans" id="mans"></div>
+    <div class="fb no" id="mfb"></div>
+    <div class="kbd" id="kbd2" style="padding:0"></div>
+    <div class="acts"><button id="mclose">Annuler</button></div>
+  </div>
+</div>
+
+<script src="../lib/katex.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const nz=(a,b)=>{let v;do v=R(a,b);while(!v);return v};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b)[a,b]=[b,a%b];return a};
+/* ---------- polynômes : tableau de coefficients, indice = degré ---------- */
+const trim=p=>{p=p.map(v=>v||0);while(p.length>1&&!p[p.length-1])p.pop();return p.length?p:[0]};
+const padd=(p,q)=>trim(Array.from({length:Math.max(p.length,q.length)},(_,i)=>(p[i]||0)+(q[i]||0)));
+const pmul=(p,q)=>{const r=Array(p.length+q.length).fill(0);p.forEach((a,i)=>q.forEach((b,j)=>r[i+j]+=a*b));return trim(r)};
+const pneg=p=>p.map(v=>-v);
+const peq=(p,q)=>{p=trim(p);q=trim(q);return p.length===q.length&&p.every((v,i)=>Math.abs(v-q[i])<1e-9)};
+const pval=(p,x)=>p.reduce((s,c,i)=>s+c*x**i,0);
+const tp=t=>{const p=Array(t.d+1).fill(0);p[t.d]=t.c;return p};
+const tsp=ts=>ts.reduce((s,t)=>padd(s,tp(t)),[0]);
+const pts=p=>{const r=[];for(let d=p.length-1;d>=0;d--)if(p[d])r.push({c:p[d],d});return r};
+const tm=(t,u)=>({c:t.c*u.c,d:t.d+u.d});
+const lin=(a,b)=>[{c:a,d:1},{c:b,d:0}];
+/* ---------- écriture ---------- */
+const xh=d=>d?'<i>x</i>'+(d>1?'<sup>'+d+'</sup>':''):'';
+const bd=t=>{const a=Math.abs(t.c);return t.d===0?''+a:(a===1?'':a)+xh(t.d)};
+const sg=t=>(t.c<0?'−':'')+bd(t);
+const sgn=(t,i)=>i===0?(t.c<0?'−':''):(t.c<0?' − ':' + ');
+const sum=(ts,cl)=>ts.length?ts.map((t,i)=>{const c=cl?cl(t,i):'';return c?`<span class="${c}">${sgn(t,i)}${bd(t)}</span>`:sgn(t,i)+bd(t)}).join(''):'0';
+const par=ts=>ts.length>1?'('+sum(ts)+')':sg(ts[0]);
+const fmt=v=>(v<0?'−':'')+Math.abs(v);
+const sqh=t=>t.d?(t.c===1?'<i>x</i><sup>2</sup>':'('+bd(t)+')<sup>2</sup>'):Math.abs(t.c)+'<sup>2</sup>';
+const K=t=>window.katex?katex.renderToString(t,{trust:true,strict:false,throwOnError:false}):t;
+const bT=t=>{const a=Math.abs(t.c);return t.d===0?''+a:(a===1?'':a)+'x'+(t.d>1?'^{'+t.d+'}':'')};
+const sgT=t=>(t.c<0?'-':'')+bT(t);
+const sT=(t,i)=>i===0?(t.c<0?'-':''):(t.c<0?'-':'+');
+const sumT=ts=>ts.length?ts.map((t,i)=>sT(t,i)+bT(t)).join(''):'0';
+const parT=ts=>ts.length>1?'('+sumT(ts)+')':sgT(ts[0]);
+const cl=(c,x)=>c?`\\htmlClass{${c}}{${x}}`:x;
+const dat=(o,x)=>`\\htmlData{${Object.entries(o).map(([k,v])=>k+'='+v).join(',')}}{${x}}`;
+const sgC=(t,i,c)=>i===0?(t.c<0?cl(c,'-'):''):`\\mathbin{${cl(c,t.c<0?'-':'+')}}`;
+const sumC=ts=>ts.map((t,i)=>sgC(t,i,'dg'+t.d)+cl('dg'+t.d,bT(t))).join('');
+const sqT=t=>t.d?(t.c===1?'x^{2}':'('+bT(t)+')^{2}'):Math.abs(t.c)+'^{2}';
+const L=(s,m={})=>K(s.replace(/−/g,'-').replace(/×/g,'\\times ').replace(/²/g,'^2').replace(/[abcdk]/g,ch=>m[ch]?`\\htmlClass{${m[ch]}}{${ch}}`:ch));
+function fa(ts,k,col){const h=ts.map((t,i)=>{const c=col?'k'+i:'';return sgC(t,i,c)+cl(c,dat({[k]:i},bT(t)))}).join('');return ts.length>1?'('+h+')':h}
+function dexpr(F1,F2,an){const a=an?fa(F1,'a',1):parT(F1),b=an?fa(F2,'b'):parT(F2);return F2.length>1?a+b:a+'\\times '+(F2[0].c<0?'('+b+')':b)}
+const dshow=P=>K(P.rw?parT(P.F1)+'^{2}':dexpr(P.F1,P.F2,0));
+/* ---------- générateurs ---------- */
+const DG={
+ s:()=>{const K=Math.random()<.5?{c:nz(-9,9),d:0}:{c:nz(-6,6),d:1};if(!K.d&&Math.abs(K.c)===1)K.c*=R(2,9);return{kind:'s',F1:[K],F2:lin(R(1,6),nz(-9,9))}},
+ d:()=>({kind:'d',F1:lin(pick([1,1,2,3,4,-1,-2]),nz(-9,9)),F2:lin(R(1,5),nz(-9,9))}),
+ p:()=>{const a=R(1,4),b=R(1,9);return{kind:'p',rw:1,F1:lin(a,b),F2:lin(a,b)}},
+ m:()=>{const a=R(1,4),b=R(1,9);return{kind:'m',rw:1,F1:lin(a,-b),F2:lin(a,-b)}},
+ c:()=>{const a=R(1,5),b=R(1,9),s=Math.random()<.5;return{kind:'c',F1:lin(a,s?b:-b),F2:lin(a,s?-b:b)}}};
+const DK=[['s','k(a + b)'],['d','(a + b)(c + d)'],['p','(a + b)²'],['m','(a − b)²'],['c','(a + b)(a − b)']];
+function facK(K0,I,type){const E=I.map(t=>tm(K0,t)),kh=cl('ka',bT(K0));
+ return{type,poly:tsp(E),lines:[K(sumT(E)),K('='+I.map((t,i)=>sT(t,i)+kh+'\\times '+bT(t)).join('')),K('='+kh+'('+sumT(I)+')')],
+  grid:{R:[K0],C:I,on:()=>true,head:s=>s>=1,hc:(ax)=>ax==='r'?'ka':''},
+  rule:`<div>${L('k × a + k × b = k(a + b)',{k:'ka'})}</div><div>${L('k × a − k × b = k(a − b)',{k:'ka'})}</div>`}}
+function facP(){let a,b,P,Q,v,s,Rr;
+ do{a=R(1,3);b=nz(-6,6);P=lin(pick([1,2,3,4,5,-1,-2]),nz(-9,9));v=pick(['two','two','one','sq']);s=pick([1,-1]);
+  Q=v==='one'?[{c:1,d:0}]:v==='sq'?lin(a,b):lin(R(1,5),nz(-9,9));Rr=padd(tsp(P),s>0?tsp(Q):pneg(tsp(Q)));
+ }while(!(Rr.length===2&&Rr[0]&&Rr[1]&&gcd(Rr[0],Rr[1])===1&&gcd(a,b)===1&&gcd(P[0].c,P[1].c)===1));
+ const cm=lin(a,b),cmH='('+sumT(cm)+')',cmK=cl('ka',cmH),PH='('+sumT(P)+')',QH=v==='one'?'1':'('+sumT(Q)+')',o=s>0?'+':'-',sw=Math.random()<.4;
+ const T1=c=>sw?PH+c:c+PH;
+ const T20=v==='one'?cmH:v==='sq'?cmH+'^{2}':cmH+QH, T21=v==='one'?cmK+'\\times 1':v==='sq'?cmK+cmH:cmK+QH;
+ const Qs=s>0?Q:Q.map(t=>({c:-t.c,d:t.d}));
+ return{type:'p',poly:pmul(tsp(cm),Rr),grid:null,lines:[T1(cmH)+o+T20,'='+T1(cmK)+o+T21,'='+cmK+'['+PH+o+QH+']','='+cmK+'('+sumT(P.concat(Qs))+')','='+cmK+'('+sumT(pts(Rr))+')'].map(x=>K(x)),
+  rule:`<div>${L('k × a + k × b = k(a + b)',{k:'ka'})}</div><div>${L('k × a − k × b = k(a − b)',{k:'ka'})}</div><div class="nt" style="font-size:.8em">Ici ${K(cl('ka','k')+'='+cmH)}</div>`}}
+function facId(type){let a,b;do{a=R(1,5);b=R(1,9)}while(gcd(a,b)!==1);
+ const A={c:a,d:1},B={c:b,d:0},nB={c:-b,d:0},ka=x=>cl('ka',x),kb=x=>cl('kb',x),aH=ka(bT(A)),bH=kb(''+b);
+ const nt=`<span class="nt">avec ${K('a='+bT(A))} et ${K('b='+b)}</span>`,hc=(ax,i)=>i?'kb':'ka',m={a:'ka',b:'kb'};
+ if(type==='c')return{type,poly:[-b*b,0,a*a],lines:[K(sumT([{c:a*a,d:2},{c:-b*b,d:0}])),K('='+ka(sqT(A))+'-'+kb(sqT(B)))+nt,K('=('+aH+'-'+bH+')('+aH+'+'+bH+')')],
+  grid:{R:[A,nB],C:[A,B],on:(i,j,s)=>i===j||s>=2,head:s=>s>=1,hc},rule:`<div>${L('a² − b² = (a − b)(a + b)',m)}</div>`};
+ const z=type==='s'?1:-1,o=z>0?'+':'-';
+ return{type,poly:[b*b,2*a*b*z,a*a],lines:[K(sumT([{c:a*a,d:2},{c:2*a*b*z,d:1},{c:b*b,d:0}])),K('='+ka(sqT(A))+o+'2\\times '+aH+'\\times '+bH+'+'+kb(sqT(B)))+nt,K('=('+aH+o+bH+')^{2}')],
+  grid:{R:[A,{c:z*b,d:0}],C:[A,{c:z*b,d:0}],on:(i,j,s)=>i===j||s>=1,head:s=>s>=1,hc},rule:`<div>${L(z>0?'a² + 2ab + b² = (a + b)²':'a² − 2ab + b² = (a − b)²',m)}</div>`}}
+const FG={n:()=>{let a,b;do{a=R(1,9);b=nz(-9,9)}while(gcd(a,b)!==1);return facK({c:R(2,9),d:0},lin(a,b),'n')},
+ x:()=>{let a,b;do{a=R(1,7);b=nz(-9,9)}while(gcd(a,b)!==1);return facK({c:R(1,6),d:1},lin(a,b),'x')},
+ p:facP,c:()=>facId('c'),s:()=>facId('s'),m:()=>facId('m')};
+const FK=[['n','Nombre commun'],['x',K('x')+' commun'],['p','( ) commune'],['c',L('a² − b²')],['s',L('a² + 2ab + b²')],['m',L('a² − 2ab + b²')]];
+/* ---------- lecture d'une expression tapée ---------- */
+function tok(s){s=s.replace(/\s+/g,'').replace(/[−–]/g,'-').replace(/[×·]/g,'*').replace(/²/g,'^2').replace(/X/g,'x');const t=[];let i=0;
+ while(i<s.length){const ch=s[i];if(/\d/.test(ch)){let j=i;while(j<s.length&&/\d/.test(s[j]))j++;t.push({k:'n',v:+s.slice(i,j)});i=j;continue}
+  if('x+-*^()'.includes(ch)){t.push({k:ch});i++;continue}throw 0}return t}
+function parse(s){const t=tok(s);let p=0;const pk=()=>t[p]||{};
+ const E=()=>{const it=[{s:1,n:T()}];while(pk().k==='+'||pk().k==='-'){const s=t[p++].k==='+'?1:-1;it.push({s,n:T()})}return it.length===1?it[0].n:{t:'add',it}};
+ const T=()=>{const fs=[F()];for(;;){const k=pk().k;if(k==='*'){p++;fs.push(F())}else if(k==='n'||k==='x'||k==='(')fs.push(F());else break}return fs.length===1?fs[0]:{t:'mul',fs}};
+ const F=()=>{if(pk().k==='-'){p++;return{t:'neg',n:F()}}if(pk().k==='+'){p++;return F()}return W()};
+ const W=()=>{const b=A();if(pk().k==='^'){p++;if(pk().k!=='n')throw 0;const e=t[p++].v;if(e>4)throw 0;return{t:'pow',b,e}}return b};
+ const A=()=>{const k=t[p++];if(!k)throw 0;if(k.k==='n')return{t:'num',v:k.v};if(k.k==='x')return{t:'x'};if(k.k==='('){const e=E();if(pk().k!==')')throw 0;p++;return{t:'par',n:e}}throw 0};
+ if(!t.length)throw 0;const r=E();if(p!==t.length)throw 0;return r}
+function poly(n){switch(n.t){case'num':return[n.v];case'x':return[0,1];case'par':return poly(n.n);case'neg':return pneg(poly(n.n));
+ case'add':return n.it.reduce((s,i)=>padd(s,i.s>0?poly(i.n):pneg(poly(i.n))),[0]);case'mul':return n.fs.reduce((s,f)=>pmul(s,poly(f)),[1]);
+ case'pow':{let r=[1];for(let i=0;i<n.e;i++)r=pmul(r,poly(n.b));return r}}}
+const hasPar=n=>n.t==='par'||(n.n&&hasPar(n.n))||(n.b&&hasPar(n.b))||(n.fs||[]).some(hasPar)||(n.it||[]).some(i=>hasPar(i.n));
+const xp=n=>n.t==='x'||(n.t==='pow'&&n.b.t==='x');
+const num=n=>n.t==='num'||(n.t==='neg'&&n.n.t==='num');
+const mono=n=>{if(n.t==='neg')n=n.n;return n.t==='num'||xp(n)||(n.t==='mul'&&n.fs.length===2&&num(n.fs[0])&&xp(n.fs[1]))};
+function isRed(a){if(hasPar(a))return false;const it=a.t==='add'?a.it:[{s:1,n:a}];if(!it.every(i=>mono(i.n)))return false;
+ const ps=it.map(i=>poly(i.n));if(ps.some(p=>p.every(v=>!v)))return false;const ds=ps.map(p=>p.length-1);return new Set(ds).size===ds.length}
+function facs(n){if(n.t==='neg'||n.t==='par')return facs(n.n);if(n.t==='mul')return n.fs.flatMap(facs);if(n.t==='pow')return[n.b];return[n]}
+function isProd(a){let n=a;while(n.t==='neg'||n.t==='par')n=n.n;if(n.t==='pow')return poly(n.b).length>1;return n.t==='mul'&&facs(n).length>=2}
+function full(a){return facs(a).every(f=>{const p=poly(f);if(p.filter(v=>v).length<2)return true;return p.length===2&&p[0]&&gcd(p[0],p[1])===1})}
+function termsOf(n){if(n.t==='par')return termsOf(n.n);if(n.t==='neg'){const r=termsOf(n.n);return r&&r.map(t=>({c:-t.c,d:t.d}))}
+ if(n.t==='add'){const r=[];for(const i of n.it){const ts=pts(i.s>0?poly(i.n):pneg(poly(i.n)));if(ts.length!==1)return null;r.push(ts[0])}return r}
+ const ts=pts(poly(n));return ts.length===1?ts:null}
+function custom(a){while(a.t==='par'&&a.n.t!=='add')a=a.n;let F1,F2,rw=0;
+ if(a.t==='pow'&&a.e===2){const T=termsOf(a.b);if(!T||T.length<2)return null;F1=T;F2=T.map(t=>({...t}));rw=1}
+ else if(a.t==='mul'){const grp=f=>f.t==='par'||(f.t==='neg'&&f.n.t==='par')||(f.t==='pow'&&f.e===2&&f.b.t==='par');const G=a.fs.filter(grp),M=a.fs.filter(f=>!grp(f));
+  if(G.some(g=>g.t==='pow'))return null;const mp=pts(M.reduce((s,f)=>pmul(s,poly(f)),[1]));if(mp.length!==1)return null;const K=mp[0];
+  if(G.length===1){F1=[K];F2=termsOf(G[0])}else if(G.length===2&&K.c===1&&K.d===0){F1=termsOf(G[0]);F2=termsOf(G[1])}else return null}
+ else return null;
+ if(!F1||!F2)return null;if(F1.length>2&&F2.length<=2)[F1,F2]=[F2,F1];if(F1.length>2||F2.length>3)return null;
+ return{kind:'u',rw,F1,F2}}
+/* ---------- tableau / aire ---------- */
+const plain=(t,s)=>{const a=Math.abs(t.c);return(s&&t.c<0?'−':'')+(t.d===0?a:(a===1?'':a)+'x'+(t.d>1?'²':''))};
+const svgT=(t,s)=>{const a=Math.abs(t.c);let r=(s&&t.c<0?'−':'')+(t.d===0?a:(a===1?'':a));if(t.d)r+='<tspan font-family="KaTeX_Math,Times New Roman,serif" font-style="italic">x</tspan>'+(t.d>1?`<tspan dy="-0.45em" font-size="62%">${t.d}</tspan>`:'');return r};
+const fz=(str,w,h,mx)=>Math.max(12,Math.min(mx,h*.42,w/(str.length*.62+.4)));
+function grid(svg,o){const bx=svg.parentNode.getBoundingClientRect(),W=bx.width,H=bx.height;if(W<140||H<120)return;
+ const m=o.R.length,n=o.C.length,Lw=Math.min(100,W*.2),T=58,pd=10;let xs,ys;
+ if(o.area){const lw=t=>t.d?t.c*o.X:t.c,tw=o.C.reduce((s,t)=>s+lw(t),0),th=o.R.reduce((s,t)=>s+lw(t),0),k=Math.min((W-Lw-pd)/tw,(H-T-pd)/th);
+  let x=Lw;xs=[x];o.C.forEach(t=>xs.push(x+=lw(t)*k));let y=T;ys=[y];o.R.forEach(t=>ys.push(y+=lw(t)*k))}
+ else{const cw=(W-Lw-pd)/n,ch=Math.min((H-T-pd)/m,cw*.8,150);xs=Array.from({length:n+1},(_,i)=>Lw+i*cw);ys=Array.from({length:m+1},(_,i)=>T+i*ch)}
+ const tx=(x,y,str,html,w,h,mx,c)=>`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${fz(str,w,h,mx)}" class="${c||''}">${html}</text>`;
+ let h='';
+ if(!o.area)h+=`<rect class="hd" x="${pd}" y="${pd}" width="${Lw-pd}" height="${T-pd}" rx="6"/>`+tx((Lw+pd)/2,(T+pd)/2,'×','×',Lw,T,26,'q');
+ o.C.forEach((t,j)=>{const w=xs[j+1]-xs[j];if(!o.area)h+=`<rect class="hd" x="${xs[j]}" y="${pd}" width="${w}" height="${T-pd}"/>`;
+  h+=o.head?tx(xs[j]+w/2,(T+pd)/2,plain(t,1),svgT(t,1),w,T-pd,28,o.hc?o.hc('c',j):''):tx(xs[j]+w/2,(T+pd)/2,'?','?',w,T-pd,28,'q')});
+ o.R.forEach((t,i)=>{const hh=ys[i+1]-ys[i];if(!o.area)h+=`<rect class="hd" x="${pd}" y="${ys[i]}" width="${Lw-pd}" height="${hh}"/>`;
+  h+=o.head?tx((Lw+pd)/2,ys[i]+hh/2,plain(t,1),svgT(t,1),Lw-pd,Math.max(hh,40),28,o.hc?o.hc('r',i):''):tx((Lw+pd)/2,ys[i]+hh/2,'?','?',Lw-pd,Math.max(hh,40),28,'q')});
+ let nw='';o.R.forEach((_,i)=>o.C.forEach((_,j)=>{const c=o.cell(i,j),w=xs[j+1]-xs[j],hh=ys[i+1]-ys[i],r=`<rect class="cl${c.on?' on':''} ${c.on&&/dg/.test(c.cls)?c.cls:''}${c.nw?' nw':''}" x="${xs[j]}" y="${ys[i]}" width="${w}" height="${hh}"/>`;
+  const t=c.on?tx(xs[j]+w/2,ys[i]+hh/2,plain(c.t,1),svgT(c.t,1),w-6,hh,32,c.cls):'';if(c.nw)nw=r+t;else h+=r+t}));
+ svg.innerHTML=h+nw}
+/* ---------- panneau Développer ---------- */
+let D={view:'grid',X:2};
+function drule(P,red){const n1=P.F1.length,k=P.kind==='u'?(P.rw?'p':n1===1?'s':'d'):P.kind;
+ const f={s:L('k(a + b) = ka + kb',{k:'ka'}),d:L('(a + b)(c + d) = ac + ad + bc + bd',{a:'ka',b:'kb'}),p:L('(a + b)² = a² + 2ab + b²'),m:L('(a − b)² = a² − 2ab + b²'),c:L('(a + b)(a − b) = a² − b²')}[k];
+ let note='';if('pmc'.includes(P.kind)){const A=P.F1[0],b=Math.abs(P.F1[1].c),o=P.kind==='m'?' − ':' + ';
+  note=`Ici ${K('a='+bT(A))} et ${K('b='+b)} :<br>`+K((P.kind==='c'?sqT(A)+'-'+b+'^{2}':sqT(A)+(P.kind==='m'?'-':'+')+'2\\times '+bT(A)+'\\times '+b+'+'+b+'^{2}')+'='+sumT(red))}
+ return`<div>${f}</div>`+(note?`<div class="note hid">${note}</div>`:'')}
+function setDev(P,st=0){const pr=[];P.F1.forEach((t,i)=>P.F2.forEach((u,j)=>pr.push({i,j,t,u,r:tm(t,u)})));
+ const pl=pmul(tsp(P.F1),tsp(P.F2)),red=pts(pl),vals=pr.map(p=>p.r),ds=vals.map(t=>t.d),needR=new Set(ds).size<ds.length,rw=!!P.rw,Ls=[];
+ if(rw)Ls.push({h:K(parT(P.F1)+'^{2}')});
+ Ls.push({h:K((rw?'=':'')+dexpr(P.F1,P.F2,1)),c:'arw'+(P.F1.length>1?' arw2':'')});
+ Ls.push({c:'sm',h:K('='+pr.map((p,q)=>dat({p:q},(q?'{}+{}':'')+cl('k'+p.i,(p.t.c<0&&q?'('+sgT(p.t)+')':sgT(p.t))+'\\times '+(p.u.c<0?'('+sgT(p.u)+')':bT(p.u))))).join(''))});
+ Ls.push({c:'sm',h:K('='+sumC(vals))});
+ if(needR)Ls.push({h:K('='+sumC(red))});
+ const ai=rw?1:0,lp=ai+1,S=[];for(let i=0;i<=ai;i++)S.push({L:i+1,k:0});
+ pr.forEach((_,q)=>S.push({L:lp+1,k:q+1}));S.push({L:lp+2,k:pr.length});if(needR)S.push({L:lp+3,k:pr.length,c:1});
+ if('pmc'.includes(P.kind))S.push({...S[S.length-1],n:1});
+ D={...D,P,pr,poly:pl,red,Ls,S,ai,step:Math.min(st,S.length-1),anim:false};
+ $('#dlines').innerHTML=Ls.map(l=>`<div class="ln ${l.c||''}"><span class="lx">${l.h}</span></div>`).join('');
+ $('#drule').innerHTML=drule(P,red);$$('#dkinds button').forEach(b=>b.classList.toggle('on',b.dataset.k===P.kind));dupd()}
+function dupd(){const st=D.S[D.step],end=D.step===D.S.length-1;
+ $$('#dlines .ln').forEach((e,i)=>{e.classList.toggle('hid',i>=st.L);e.classList.toggle('fin',end&&i===D.Ls.length-1)});
+ $$('#dlines [data-p]').forEach(e=>e.classList.toggle('hid',+e.dataset.p>=st.k));$('#dlines').classList.toggle('col',!!st.c);
+ const nt=$('#drule .note');if(nt)nt.classList.toggle('hid',!st.n);
+ $('#dprev').disabled=!D.step;$('#dnext').disabled=end;$('#dall').disabled=end;dArr();dFig();dVer();D.anim=false}
+function dArr(){const sv=$('#darr'),st=D.S[D.step],box=$('#dstage').getBoundingClientRect(),ln=$$('#dlines .ln')[D.ai];if(!ln||!box.width)return;
+ let h='<defs>'+[0,1].map(i=>`<marker id="m${i}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--k${i});stroke:none"/></marker>`).join('')+'</defs>';
+ const n2=D.P.F2.length;
+ D.pr.slice(0,st.k).forEach((p,q)=>{const a=ln.querySelector(`[data-a="${p.i}"]`).getBoundingClientRect(),b=ln.querySelector(`[data-b="${p.j}"]`).getBoundingClientRect(),up=p.i===0;
+  const x1=a.left+a.width/2-box.left+(p.j-(n2-1)/2)*7,x2=b.left+b.width/2-box.left,y1=(up?a.top-6:a.bottom+6)-box.top,y2=(up?b.top-6:b.bottom+6)-box.top;
+  const hh=Math.min(56,20+Math.abs(x2-x1)*.2),cy=up?Math.min(y1,y2)-2*hh:Math.max(y1,y2)+2*hh;
+  h+=`<path pathLength="1" class="${D.anim&&q===st.k-1?'nw':''}" d="M${x1} ${y1}Q${(x1+x2)/2} ${cy} ${x2} ${y2}" style="stroke:var(--k${p.i})" marker-end="url(#m${p.i})"/>`});
+ sv.innerHTML=h}
+const elig=()=>D.P.F1.concat(D.P.F2).every(t=>t.c>0&&t.d<=1);
+function dFig(){const st=D.S[D.step],n2=D.P.F2.length,ok=elig();$('#dseg [data-v=area]').disabled=!ok;
+ $$('#dseg button').forEach(b=>b.classList.toggle('on',b.dataset.v===(D.view==='area'&&ok?'area':'grid')));
+ grid($('#dfig'),{R:D.P.F1,C:D.P.F2,area:D.view==='area'&&ok&&D.X>=1,X:D.X,head:true,hc:(ax,i)=>ax==='r'?'k'+i:'',
+  cell:(i,j)=>{const q=i*n2+j,r=tm(D.P.F1[i],D.P.F2[j]);return{on:q<st.k,t:r,cls:st.c?'dg'+r.d:'k'+i,nw:!st.c&&q===st.k-1&&st.L===D.ai+2}}})}
+const subT=(t,X)=>{const a=Math.abs(t.c),xs=X<0?'('+X+')':''+X;return t.d===0?''+a:(a===1?'':a+'\\times ')+xs+(t.d>1?'^{'+t.d+'}':'')};
+const subS=(ts,X)=>ts.map((t,i)=>sT(t,i)+subT(t,X)).join('');
+const subP=(ts,X,lead)=>ts.length>1||(!lead&&ts[0].c<0)?'('+subS(ts,X)+')':subS(ts,X);
+function dVer(){const X=D.X,P=D.P,end=D.step===D.S.length-1,v=pval(D.poly,X);$('#xv').textContent=fmt(X);
+ const lhs=P.rw?subP(P.F1,X,1)+'^{2}':subP(P.F1,X,1)+(P.F1.length>1&&P.F2.length>1?'':'\\times ')+subP(P.F2,X,0);
+ $('#v1').innerHTML=K(lhs+'=\\mathbf{'+v+'}');$('#v2').innerHTML=end?K(subS(D.red,X)+'=\\mathbf{'+v+'}'):'<span style="color:var(--soft)">…</span>'}
+function dStep(d){const n=D.step+d;if(n<0||n>=D.S.length)return;D.anim=d>0;D.step=n;dupd()}
+$('#dkinds').innerHTML=DK.map(([k,l])=>`<button data-k="${k}">${L(l)}</button>`).join('');
+$('#dkinds').onclick=e=>{const b=e.target.closest('button');if(b)setDev(DG[b.dataset.k]())};
+$('#dprev').onclick=()=>dStep(-1);$('#dnext').onclick=()=>dStep(1);
+$('#dall').onclick=()=>{D.step=D.S.length-1;dupd()};
+$('#dnew').onclick=()=>setDev(DG[DG[D.P.kind]?D.P.kind:'d']());
+$('#dseg').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){D.view=b.dataset.v;dFig()}};
+$('#xm').onclick=()=>{D.X=Math.max(-5,D.X-1);dVer();dFig()};$('#xp').onclick=()=>{D.X=Math.min(10,D.X+1);dVer();dFig()};
+/* ---------- panneau Factoriser ---------- */
+let Fz={};
+function setFac(p){Fz={p,step:0};$('#flines').innerHTML=p.lines.map(h=>`<div class="ln"><span class="lx">${h}</span></div>`).join('');
+ $('#frule').innerHTML=p.rule;$('#ffigbox').hidden=!p.grid;$$('#fkinds button').forEach(b=>b.classList.toggle('on',b.dataset.k===p.type));fupd()}
+function fupd(){const s=Fz.step,n=Fz.p.lines.length,end=s===n-1;$$('#flines .ln').forEach((e,i)=>{e.classList.toggle('hid',i>s);e.classList.toggle('fin',end&&i===n-1)});
+ $('#fprev').disabled=!s;$('#fnext').disabled=end;$('#fall').disabled=end;fFig()}
+function fFig(){const g=Fz.p&&Fz.p.grid;if(!g)return;const s=Fz.step;grid($('#ffig'),{R:g.R,C:g.C,head:g.head(s),hc:g.hc,cell:(i,j)=>({on:g.on(i,j,s),t:tm(g.R[i],g.C[j]),cls:''})})}
+$('#fkinds').innerHTML=FK.map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('');
+$('#fkinds').onclick=e=>{const b=e.target.closest('button');if(b)setFac(FG[b.dataset.k]())};
+const fStep=d=>{const n=Fz.step+d;if(n<0||n>=Fz.p.lines.length)return;Fz.step=n;fupd()};
+$('#fprev').onclick=()=>fStep(-1);$('#fnext').onclick=()=>fStep(1);$('#fall').onclick=()=>{Fz.step=Fz.p.lines.length-1;fupd()};$('#fnew').onclick=()=>setFac(FG[Fz.p.type]());
+/* ---------- clavier à l'écran ---------- */
+const KEYS=[['7'],['8'],['9'],['+'],['−','-'],['⌫','B'],['4'],['5'],['6'],['×','*'],['('],[')'],['1'],['2'],['3'],['<i>x</i>','x'],['<i>x</i><sup>2</sup>','x^2'],['<sup>2</sup>','^2'],['0','0',2],['Effacer','C',2],['Valider','V',2]];
+function kb(el,on,vl){el.innerHTML=KEYS.map(([l,v=l,s=1])=>`<button data-v="${v}" style="grid-column:span ${s}"${v==='V'?' class="pri"':''}>${v==='V'&&vl?vl:l}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b)on(b.dataset.v)}}
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pretty0=s=>esc(s).replace(/\^(\d)/g,'<sup>$1</sup>').replace(/x/g,'<i>x</i>').replace(/-/g,'−').replace(/\*/g,' × ');
+const pretty=s=>{if(!s||!window.katex)return pretty0(s);try{return katex.renderToString(s.replace(/\*/g,'\\times ').replace(/\^(\d)/g,'^{$1}'),{throwOnError:true})}catch(e){return pretty0(s)}};
+const edit=(s,v)=>v==='B'?(s.endsWith('^2')?s.slice(0,-2):s.slice(0,-1)):v==='C'?'':s.length<60?s+v:s;
+/* ---------- saisie d'une expression à développer ---------- */
+let MI='';const mShow=()=>{$('#mans').innerHTML=pretty(MI)};
+function mKey(v){if(v==='V'){let a;try{a=parse(MI)}catch(e){$('#mfb').textContent='Expression illisible.';return}const P=custom(a);
+  if(!P){$('#mfb').textContent='Il faut un produit, par exemple 3(x + 2) ou (2x + 1)(x − 4).';return}$('#modal').hidden=true;setDev(P);return}
+ MI=edit(MI,v);$('#mfb').textContent='';mShow()}
+kb($('#kbd2'),mKey,'Afficher');
+$('#dinp').onclick=()=>{MI='';mShow();$('#mfb').textContent='';$('#modal').hidden=false};$('#mclose').onclick=()=>{$('#modal').hidden=true};
+/* ---------- Défi ---------- */
+const DF={mode:'mix',ok:0,n:0};
+function dfNew(){const t=DF.mode==='mix'?pick(['dev','fac']):DF.mode,p=t==='dev'?DG[pick('ddsspmc'.split(''))]():FG[pick('nnxxpcsm'.split(''))]();
+ Object.assign(DF,{t,p,inp:'',done:0,counted:0,target:t==='dev'?pmul(tsp(p.F1),tsp(p.F2)):p.poly});
+ $('#qlab').textContent=t==='dev'?'Développer et réduire':'Factoriser';$('#qex').innerHTML=(t==='dev'?dshow(p):p.lines[0]);
+ $('#ans').innerHTML='';fb('','');$('#dfnext').hidden=true;$('#dfsee').hidden=true}
+function fb(c,t){const e=$('#fb');e.className='fb '+c;e.textContent=t}
+const score=()=>{$('#sc').textContent=DF.ok+' / '+DF.n};
+function dfCheck(){if(DF.done||!DF.inp)return;let a;try{a=parse(DF.inp)}catch(e){fb('no','Expression illisible.');return}
+ const eq=peq(poly(a),DF.target);let r,msg;
+ if(DF.t==='dev'){if(eq&&isRed(a)){r='ok';msg='Bravo, c’est juste !'}else if(eq){r='mid';msg='C’est égal, mais pas encore développé et réduit.'}else{r='no';msg='Ce n’est pas égal à l’expression de départ.'}}
+ else{if(eq&&isProd(a)&&full(a)){r='ok';msg='Bravo, c’est juste !'}else if(eq&&isProd(a)){r='mid';msg='Juste, mais on peut encore factoriser.'}else if(eq){r='mid';msg='C’est égal, mais ce n’est pas un produit.'}else{r='no';msg='Ce n’est pas égal à l’expression de départ.'}}
+ if(!DF.counted){DF.counted=1;DF.n++;if(r==='ok')DF.ok++;score()}
+ fb(r,msg);$('#dfsee').hidden=false;if(r==='ok'){DF.done=1;$('#dfnext').hidden=false}}
+function dfKey(v){if(v==='V'){DF.done?dfNew():dfCheck();return}if(DF.done)return;DF.inp=edit(DF.inp,v);$('#ans').innerHTML=pretty(DF.inp);if($('#fb').className!=='fb ')fb('','')}
+kb($('#kbd1'),dfKey);
+$('#dfkinds').onclick=e=>{const b=e.target.closest('button');if(!b)return;DF.mode=b.dataset.m;$$('#dfkinds button').forEach(x=>x.classList.toggle('on',x===b));dfNew()};
+$('#dfn').onclick=dfNew;$('#dfnext').onclick=dfNew;$('#scr').onclick=()=>{DF.ok=DF.n=0;score()};
+$('#dfsee').onclick=()=>{if(DF.t==='dev'){setDev(DF.p);show('dev')}else{setFac(DF.p);show('fac')}};
+/* ---------- onglets, clavier physique ---------- */
+const HS={dev:'developper',fac:'factoriser',defi:'defi'};let cur='dev';
+function show(t){cur=t;$$('.panel').forEach(p=>p.hidden=p.id!=='p-'+t);$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ try{if(location.hash.slice(1)!==HS[t])history.replaceState(null,'','#'+HS[t])}catch(e){}requestAnimationFrame(()=>{if(t==='dev'){dArr();dFig()}if(t==='fac')fFig()})}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const md=!$('#modal').hidden;
+ if(md&&e.key==='Escape'){$('#modal').hidden=true;return}
+ if(md||cur==='defi'){if(e.target.tagName==='BUTTON'&&e.key===' ')return;const mp={Backspace:'B',Enter:'V',Delete:'C','²':'^2','^':'^',X:'x'};const v=mp[e.key]??(/^[0-9x+\-*()]$/.test(e.key)?e.key:null);if(v==null)return;e.preventDefault();(md?mKey:dfKey)(v);return}
+ const f=cur==='dev'?dStep:fStep;if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();f(1)}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();f(-1)}});
+const ro1=new ResizeObserver(()=>dFig());ro1.observe($('#dfigbox'));
+const ro2=new ResizeObserver(()=>dArr());ro2.observe($('#dstage'));
+const ro3=new ResizeObserver(()=>fFig());ro3.observe($('#ffigbox'));
+/* ---------- départ ---------- */
+setDev({kind:'d',F1:lin(2,3),F2:lin(1,-1)},3);setFac(FG.n());dfNew();score();
+const h0=Object.keys(HS).find(k=>HS[k]===location.hash.slice(1));show(h0||'dev');
+document.fonts&&document.fonts.ready.then(()=>{dArr();dFig()});
+}
+</script>
+</body>
+</html>
