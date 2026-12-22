@@ -188,3 +188,37 @@ details.ligne-doc{border-top:1px solid var(--trait);display:block}details.ligne-
 @media(max-width:700px){.egal>a:first-child{order:-1}.egal>a:not(:first-child){order:1}.egal .signe{justify-self:start;margin-left:16px}}
 #tbi .grille.longue{grid-template-columns:minmax(0,1fr)}
 .bas:empty{display:none}
+
+/* Accueil : quatre classes, dans les proportions du logo */
+.choix{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:minmax(250px,42vh) minmax(170px,26vh)}
+.choix>a{display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(16px,2.6vw,38px);background:var(--c);text-decoration:none;color:var(--noir)}.choix>a.t-bleu{color:#fff}
+.choix>a:nth-child(odd){padding-left:max(16px,calc((100vw - 1180px)/2))}
+@supports(width:1cqw){.choix>a:nth-child(odd){padding-left:max(16px,calc((100cqw - 1180px)/2))}}
+.choix strong{font:650 clamp(84px,15vw,210px)/.8 Lexend,Verdana,sans-serif;letter-spacing:-.06em;margin-bottom:auto}
+.choix>a:nth-child(n+3) strong{font-size:clamp(38px,6.4vw,88px);letter-spacing:-.04em;line-height:.95}
+.choix span{font:600 clamp(18px,2.1vw,28px)/1.2 Lexend,Verdana,sans-serif}.choix small{font-size:16px;margin-top:4px}
+.choix a:hover span{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}.choix a:focus-visible{outline-offset:-7px}.choix .t-bleu:focus-visible{outline-color:#fff}
+@media(max-width:700px){.choix{grid-template-columns:1.25fr 1fr;grid-template-rows:230px 168px}.choix>a:nth-child(n+3) strong{font-size:34px}.choix>a{padding:16px 12px}.choix small{font-size:15px}}
+/* Têtes des chapitres de 4e */
+.moitie .e1{grid-area:1/2/2/5;background:var(--jaune)}.moitie .e2{grid-area:2/2/5/3;background:var(--rouge)}
+@media(min-width:701px){
+/* trois carrés de côtés 5, 4 et 3 */
+.carres{grid-template-columns:5fr 4fr 3fr;align-items:end;height:clamp(440px,41.6vw,640px);border-bottom:3px solid var(--encre)}.carres .z-cours{height:100%}.carres .z-exos{height:80%}.carres .z-act{height:60%}
+.carres .z-cours h1{font-size:clamp(32px,4.4vw,62px)}
+/* le même rectangle, qui glisse */
+.glisse{grid-template-columns:repeat(3,1fr);height:clamp(460px,64vh,640px)}.glisse>a{height:72%;align-self:start}.glisse .z-exos{margin-top:14vh;margin-top:14%;align-self:center}.glisse .z-act{align-self:end}.glisse .z-exos{margin-top:0}.glisse h1{font-size:clamp(32px,4.2vw,60px)}
+/* au-dessus et au-dessous de zéro */
+.axe{grid-template-columns:1.7fr 1fr 1fr;grid-template-rows:62% 38%;height:clamp(480px,68vh,660px)}.axe .z-cours{grid-area:1/1/2/2}.axe .z-exos{grid-area:2/2/3/3;justify-content:flex-start}.axe .z-act{grid-area:1/3/2/4;align-self:end;height:66%}.axe .zero{grid-area:1/1/2/4;align-self:end;height:4px;background:var(--encre);z-index:2;margin-bottom:-2px}.axe h1{font-size:clamp(34px,4.6vw,64px)}
+/* un rectangle coupé en deux triangles égaux */
+.moities{grid-template-columns:3fr 1fr;height:clamp(460px,66vh,640px)}.moities .z-cours{grid-area:1/1/2/2;clip-path:polygon(0 0,0 100%,100% 100%)}.moities .z-exos{grid-area:1/1/2/2;clip-path:polygon(0 0,100% 0,100% 100%);justify-content:flex-start;align-items:flex-end;text-align:right}.moities .z-act{grid-area:1/2/2/3}
+.moities .z-cours>*{max-width:62%}.moities .z-cours{justify-content:flex-end}.moities>.z-cours:first-child>b{margin-top:0}.moities h1{font-size:clamp(34px,4.6vw,64px)}
+/* un pavé droit */
+.pave{grid-template-columns:63fr 37fr;grid-template-rows:27% 73%;height:clamp(480px,68vh,660px)}.pave .z-cours{grid-area:2/1/3/2}.pave .z-exos{grid-area:1/1/2/3;clip-path:polygon(0 100%,24% 0,100% 0,63% 100%);padding-left:22%;padding-block:12px;justify-content:center}.pave .z-act{grid-area:1/2/3/3;clip-path:polygon(0 27%,100% 0,100% 74%,0 100%);padding-bottom:22%}
+.pave h1{font-size:clamp(34px,4.6vw,64px)}.pave>.z-exos{z-index:2}
+}
+@media(max-width:700px){.carres,.glisse,.axe,.moities,.pave{grid-template-columns:minmax(0,1fr)}}
+.paral>a:only-child,.parts>a:only-child{min-height:300px}
+@media(min-width:701px){.barres:has(.z-act){grid-template-columns:2.1fr .4fr 1.5fr .4fr 1.3fr}.barres:has(.z-act) .z-exos{order:2}.barres:has(.z-act) .d2{order:3;background:var(--jaune);height:33%}.barres:has(.z-act) .z-act{order:4;height:52%}.barres:has(.z-act) .d3{display:none}}
+.choix strong{padding-bottom:.12em}.choix>a:nth-child(n+3) strong{line-height:1.05}
+.choix>a{gap:0}.choix>a:nth-child(n+3){min-height:190px}
+@media(max-width:700px){.barres .z-exos{order:1}.barres .z-act{order:2}}
